@@ -516,7 +516,47 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
   }
 
   TimeOfDay? _parseTime(String? value) {
-    final match = RegExp(r'^(\d{1,2})(?::(\d{2}))?\s*h?
+    final match = RegExp(
+      r'^(\d{1,2})(?::(\d{2}))?\s*h?$',
+      caseSensitive: false,
+    ).firstMatch((value ?? '').trim());
+    if (match == null) return null;
+
+    final hour = int.tryParse(match.group(1)!);
+    final minute = int.tryParse(match.group(2) ?? '0');
+    if (hour == null || minute == null || hour > 23 || minute > 59) {
+      return null;
+    }
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  String _formatTime(TimeOfDay time) {
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  Future<void> _chooseTime() async {
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime,
+      helpText: 'Selecione o horário',
+      cancelText: 'Cancelar',
+      confirmText: 'Confirmar',
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (selected == null || !mounted) return;
+
+    setState(() {
+      _selectedTime = selected;
+      _timeController.text = _formatTime(selected);
+    });
+  }
+
+  String? _validateRequired(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Preencha este campo.';
     }
@@ -586,162 +626,6 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
                   prefixIcon: Icon(Icons.schedule_rounded),
                   suffixIcon: Icon(Icons.arrow_drop_down_rounded),
                 ),
-              ),
-              const SizedBox(height: 28),
-              FilledButton.icon(
-                onPressed: _save,
-                icon: Icon(_isEditing ? Icons.check_rounded : Icons.add_rounded),
-                label: Text(_isEditing ? 'Salvar alterações' : 'Salvar programa'),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(54),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancelar'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FormField extends StatelessWidget {
-  const _FormField({
-    required this.controller,
-    required this.label,
-    required this.hint,
-    required this.icon,
-    required this.validator,
-    required this.textCapitalization,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String hint;
-  final IconData icon;
-  final String? Function(String?) validator;
-  final TextCapitalization textCapitalization;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      validator: validator,
-      textCapitalization: textCapitalization,
-      textInputAction: TextInputAction.next,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon),
-      ),
-    );
-  }
-}
-, caseSensitive: false)
-        .firstMatch((value ?? '').trim());
-    if (match == null) return null;
-
-    final hour = int.tryParse(match.group(1)!);
-    final minute = int.tryParse(match.group(2) ?? '0');
-    if (hour == null || minute == null || hour > 23 || minute > 59) return null;
-    return TimeOfDay(hour: hour, minute: minute);
-  }
-
-  String _formatTime(TimeOfDay time) =>
-      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-
-  Future<void> _chooseTime() async {
-    final selected = await showTimePicker(
-      context: context,
-      initialTime: _selectedTime,
-      helpText: 'Selecione o horário',
-      cancelText: 'Cancelar',
-      confirmText: 'Confirmar',
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
-    );
-    if (selected == null || !mounted) return;
-    setState(() {
-      _selectedTime = selected;
-      _timeController.text = _formatTime(selected);
-    });
-  }
-
-  String? _validateRequired(String? value) {
-    if (value == null || value.trim().isEmpty) {
-      return 'Preencha este campo.';
-    }
-    return null;
-  }
-
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
-
-    Navigator.of(context).pop(
-      RadioProgram(
-        name: _nameController.text.trim(),
-        host: _hostController.text.trim(),
-        time: _timeController.text.trim(),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Editar programa' : 'Novo programa'),
-      ),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-            children: [
-              Text(
-                _isEditing
-                    ? 'Atualize as informações da programação.'
-                    : 'Preencha os dados para incluir um programa na rádio.',
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyLarge
-                    ?.copyWith(color: Colors.black54),
-              ),
-              const SizedBox(height: 24),
-              _FormField(
-                controller: _nameController,
-                label: 'Programa',
-                hint: 'Ex.: Notícias',
-                icon: Icons.radio_rounded,
-                validator: _validateRequired,
-                textCapitalization: TextCapitalization.sentences,
-              ),
-              const SizedBox(height: 18),
-              _FormField(
-                controller: _hostController,
-                label: 'Apresentador',
-                hint: 'Nome do apresentador',
-                icon: Icons.person_outline_rounded,
-                validator: _validateRequired,
-                textCapitalization: TextCapitalization.words,
-              ),
-              const SizedBox(height: 18),
-              _FormField(
-                controller: _timeController,
-                label: 'Horário',
-                hint: 'Ex.: 8h ou 14:30',
-                icon: Icons.schedule_rounded,
-                validator: _validateRequired,
-                textCapitalization: TextCapitalization.none,
               ),
               const SizedBox(height: 28),
               FilledButton.icon(
