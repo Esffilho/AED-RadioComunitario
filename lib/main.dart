@@ -493,7 +493,7 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
   late final TextEditingController _nameController;
   late final TextEditingController _hostController;
   late final TextEditingController _timeController;
-  late TimeOfDay _selectedTime;
+  TimeOfDay? _selectedTime;
 
   bool get _isEditing => widget.program != null;
 
@@ -502,9 +502,10 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
     super.initState();
     _nameController = TextEditingController(text: widget.program?.name ?? '');
     _hostController = TextEditingController(text: widget.program?.host ?? '');
-    _selectedTime = _parseTime(widget.program?.time) ??
-        const TimeOfDay(hour: 8, minute: 0);
-    _timeController = TextEditingController(text: _formatTime(_selectedTime));
+    _selectedTime = _parseTime(widget.program?.time);
+    _timeController = TextEditingController(
+      text: _selectedTime == null ? '' : _formatTime(_selectedTime!),
+    );
   }
 
   @override
@@ -539,7 +540,7 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
   Future<void> _chooseTime() async {
     final selected = await showTimePicker(
       context: context,
-      initialTime: _selectedTime,
+      initialTime: _selectedTime ?? const TimeOfDay(hour: 8, minute: 0),
       helpText: 'Selecione o horário',
       cancelText: 'Cancelar',
       confirmText: 'Confirmar',
@@ -563,6 +564,11 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
     return null;
   }
 
+  String? _validateTime(String? value) {
+    if (_selectedTime == null) return 'Selecione um horário.';
+    return null;
+  }
+
   void _save() {
     if (!_formKey.currentState!.validate()) return;
 
@@ -570,7 +576,7 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
       RadioProgram(
         name: _nameController.text.trim(),
         host: _hostController.text.trim(),
-        time: _formatTime(_selectedTime),
+        time: _formatTime(_selectedTime!),
       ),
     );
   }
@@ -619,7 +625,7 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
                 controller: _timeController,
                 readOnly: true,
                 onTap: _chooseTime,
-                validator: _validateRequired,
+                validator: _validateTime,
                 decoration: const InputDecoration(
                   labelText: 'Horário',
                   hintText: 'Selecione o horário',
