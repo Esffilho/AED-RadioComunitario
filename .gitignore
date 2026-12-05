@@ -25,4 +25,4 @@ build/
 /ios/Pods/
 /ios/.symlinks/
 /ios/Flutter/ephemeral/
-**/ xcuserdata/
+**/xcuserdata/
