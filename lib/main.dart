@@ -146,19 +146,20 @@ class _ProgramListPageState extends State<ProgramListPage> {
         ),
       ),
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  _WelcomeCard(programCount: _programs.length),
-                  const SizedBox(height: 28),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          children: [
+            _WelcomeCard(programCount: _programs.length),
+            const SizedBox(height: 26),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final heading = Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
@@ -182,35 +183,53 @@ class _ProgramListPageState extends State<ProgramListPage> {
                                   ?.copyWith(color: Colors.black54),
                             ),
                           ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  if (_programs.isEmpty)
-                    const _EmptyState()
-                  else
-                    ...List.generate(
-                      _programs.length,
-                      (index) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _ProgramCard(
-                          program: _programs[index],
-                          onEdit: () => _openForm(index: index),
-                          onDelete: () => _removeProgram(index),
-                        ),
-                      ),
+                        );
+                        final addButton = FilledButton.icon(
+                          onPressed: () => _openForm(),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('Novo programa'),
+                        );
+
+                        if (constraints.maxWidth < 520) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              heading,
+                              const SizedBox(height: 12),
+                              addButton,
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          children: [
+                            Expanded(child: heading),
+                            addButton,
+                          ],
+                        );
+                      },
                     ),
-                ]),
+                    const SizedBox(height: 14),
+                    if (_programs.isEmpty)
+                      const _EmptyState()
+                    else
+                      ...List.generate(
+                        _programs.length,
+                        (index) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _ProgramCard(
+                            program: _programs[index],
+                            onEdit: () => _openForm(index: index),
+                            onDelete: () => _removeProgram(index),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Novo programa'),
       ),
     );
   }
@@ -349,31 +368,54 @@ class _ProgramCard extends StatelessWidget {
                 ],
               ),
             ),
-            PopupMenuButton<String>(
-              tooltip: 'Ações do programa',
-              onSelected: (action) {
-                if (action == 'edit') onEdit();
-                if (action == 'delete') onDelete();
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem(
-                  value: 'edit',
-                  child: ListTile(
-                    leading: Icon(Icons.edit_outlined),
-                    title: Text('Editar'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+            const SizedBox(width: 12),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ProgramAction(
+                  icon: Icons.edit_outlined,
+                  label: 'Editar',
+                  onTap: onEdit,
                 ),
-                PopupMenuItem(
-                  value: 'delete',
-                  child: ListTile(
-                    leading: Icon(Icons.delete_outline_rounded),
-                    title: Text('Excluir'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
+                _ProgramAction(
+                  icon: Icons.delete_outline_rounded,
+                  label: 'Excluir',
+                  onTap: onDelete,
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgramAction extends StatelessWidget {
+  const _ProgramAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        width: 76,
+        height: 30,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 16, color: const Color(0xFF536B66)),
+            const SizedBox(width: 5),
+            Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF536B66))),
           ],
         ),
       ),
@@ -451,6 +493,7 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
   late final TextEditingController _nameController;
   late final TextEditingController _hostController;
   late final TextEditingController _timeController;
+  late TimeOfDay _selectedTime;
 
   bool get _isEditing => widget.program != null;
 
@@ -459,7 +502,9 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
     super.initState();
     _nameController = TextEditingController(text: widget.program?.name ?? '');
     _hostController = TextEditingController(text: widget.program?.host ?? '');
-    _timeController = TextEditingController(text: widget.program?.time ?? '');
+    _selectedTime = _parseTime(widget.program?.time) ??
+        const TimeOfDay(hour: 8, minute: 0);
+    _timeController = TextEditingController(text: _formatTime(_selectedTime));
   }
 
   @override
@@ -468,6 +513,167 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
     _hostController.dispose();
     _timeController.dispose();
     super.dispose();
+  }
+
+  TimeOfDay? _parseTime(String? value) {
+    final match = RegExp(r'^(\d{1,2})(?::(\d{2}))?\s*h?
+    if (value == null || value.trim().isEmpty) {
+      return 'Preencha este campo.';
+    }
+    return null;
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+
+    Navigator.of(context).pop(
+      RadioProgram(
+        name: _nameController.text.trim(),
+        host: _hostController.text.trim(),
+        time: _formatTime(_selectedTime),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Editar programa' : 'Novo programa'),
+      ),
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            children: [
+              Text(
+                _isEditing
+                    ? 'Atualize as informações da programação.'
+                    : 'Preencha os dados para incluir um programa na rádio.',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyLarge
+                    ?.copyWith(color: Colors.black54),
+              ),
+              const SizedBox(height: 24),
+              _FormField(
+                controller: _nameController,
+                label: 'Programa',
+                hint: 'Ex.: Notícias',
+                icon: Icons.radio_rounded,
+                validator: _validateRequired,
+                textCapitalization: TextCapitalization.sentences,
+              ),
+              const SizedBox(height: 18),
+              _FormField(
+                controller: _hostController,
+                label: 'Apresentador',
+                hint: 'Nome do apresentador',
+                icon: Icons.person_outline_rounded,
+                validator: _validateRequired,
+                textCapitalization: TextCapitalization.words,
+              ),
+              const SizedBox(height: 18),
+              TextFormField(
+                controller: _timeController,
+                readOnly: true,
+                onTap: _chooseTime,
+                validator: _validateRequired,
+                decoration: const InputDecoration(
+                  labelText: 'Horário',
+                  hintText: 'Selecione o horário',
+                  prefixIcon: Icon(Icons.schedule_rounded),
+                  suffixIcon: Icon(Icons.arrow_drop_down_rounded),
+                ),
+              ),
+              const SizedBox(height: 28),
+              FilledButton.icon(
+                onPressed: _save,
+                icon: Icon(_isEditing ? Icons.check_rounded : Icons.add_rounded),
+                label: Text(_isEditing ? 'Salvar alterações' : 'Salvar programa'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(54),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancelar'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FormField extends StatelessWidget {
+  const _FormField({
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.icon,
+    required this.validator,
+    required this.textCapitalization,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final IconData icon;
+  final String? Function(String?) validator;
+  final TextCapitalization textCapitalization;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      validator: validator,
+      textCapitalization: textCapitalization,
+      textInputAction: TextInputAction.next,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: Icon(icon),
+      ),
+    );
+  }
+}
+, caseSensitive: false)
+        .firstMatch((value ?? '').trim());
+    if (match == null) return null;
+
+    final hour = int.tryParse(match.group(1)!);
+    final minute = int.tryParse(match.group(2) ?? '0');
+    if (hour == null || minute == null || hour > 23 || minute > 59) return null;
+    return TimeOfDay(hour: hour, minute: minute);
+  }
+
+  String _formatTime(TimeOfDay time) =>
+      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
+  Future<void> _chooseTime() async {
+    final selected = await showTimePicker(
+      context: context,
+      initialTime: _selectedTime,
+      helpText: 'Selecione o horário',
+      cancelText: 'Cancelar',
+      confirmText: 'Confirmar',
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _selectedTime = selected;
+      _timeController.text = _formatTime(selected);
+    });
   }
 
   String? _validateRequired(String? value) {
