@@ -415,7 +415,8 @@ class _ProgramAction extends StatelessWidget {
           children: [
             Icon(icon, size: 16, color: const Color(0xFF536B66)),
             const SizedBox(width: 5),
-            Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF536B66))),
+            Text(label,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF536B66))),
           ],
         ),
       ),
@@ -460,7 +461,8 @@ class _EmptyState extends StatelessWidget {
       ),
       child: const Column(
         children: [
-          Icon(Icons.library_music_outlined, size: 40, color: Color(0xFF71918B)),
+          Icon(Icons.library_music_outlined,
+              size: 40, color: Color(0xFF71918B)),
           SizedBox(height: 12),
           Text(
             'Nenhum programa por enquanto',
@@ -636,8 +638,10 @@ class _ProgramFormPageState extends State<ProgramFormPage> {
               const SizedBox(height: 28),
               FilledButton.icon(
                 onPressed: _save,
-                icon: Icon(_isEditing ? Icons.check_rounded : Icons.add_rounded),
-                label: Text(_isEditing ? 'Salvar alterações' : 'Salvar programa'),
+                icon:
+                    Icon(_isEditing ? Icons.check_rounded : Icons.add_rounded),
+                label:
+                    Text(_isEditing ? 'Salvar alterações' : 'Salvar programa'),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(54),
                   shape: RoundedRectangleBorder(
@@ -690,3 +694,4 @@ class _FormField extends StatelessWidget {
     );
   }
 }
+
